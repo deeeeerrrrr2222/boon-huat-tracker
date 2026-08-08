@@ -1,0 +1,6 @@
+{
+  "name": "Boon Huat Payment Tracker",
+  "description": "Accounts Payable tracking tool for Boon Huat Hardware & Supplies, designed to manage invoices, detect duplicates, flag discrepancies, and generate summaries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
