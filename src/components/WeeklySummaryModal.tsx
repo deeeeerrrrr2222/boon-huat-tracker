@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Sparkles, FileText, Copy, Check, RefreshCw, Mail, Send } from 'lucide-react';
-import { getDaysDiff, TODAY_REFERENCE_DATE } from '../utils/risk';
+import { getDaysDiff } from '../utils/risk';
 import { Invoice } from '../types';
 import { sendGmail } from '../gmail';
 import { getAccessToken } from '../firebase';
@@ -27,12 +27,12 @@ export default function WeeklySummaryModal({ invoices, onClose }: WeeklySummaryM
 
   const unpaid = invoices.filter((i) => i.paymentStatus !== 'Paid');
   const overdue = unpaid.filter((i) => {
-    const days = getDaysDiff(i.dueDate, TODAY_REFERENCE_DATE);
+    const days = getDaysDiff(i.dueDate);
     return days < 0;
   });
   
   const due3 = unpaid.filter((i) => {
-    const days = getDaysDiff(i.dueDate, TODAY_REFERENCE_DATE);
+    const days = getDaysDiff(i.dueDate);
     return days >= 0 && days <= 3;
   });
 
@@ -51,7 +51,7 @@ export default function WeeklySummaryModal({ invoices, onClose }: WeeklySummaryM
     } else {
       report += `We have **${overdue.length} overdue invoice(s)** totaling **$${overdue.reduce((sum, i) => sum + i.amount, 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}**:\n`;
       overdue.forEach((i) => {
-        const days = Math.abs(getDaysDiff(i.dueDate, TODAY_REFERENCE_DATE));
+        const days = Math.abs(getDaysDiff(i.dueDate));
         report += `  - **${i.supplierName}** (Inv #${i.invoiceId}): **$${i.amount.toLocaleString('en-SG')}**, due on ${i.dueDate} (${days} days overdue). _Madam Lim's notes: ${i.notes || 'No issues reported.'}_\n`;
       });
       report += `*Action: Please confirm approval for these so we can process them today and avoid credit term holds.*\n\n`;
@@ -89,7 +89,7 @@ export default function WeeklySummaryModal({ invoices, onClose }: WeeklySummaryM
 
     report += `#### 🟢 ON TRACK (Due Later)\n`;
     const later = unpaid.filter((i) => {
-      const days = getDaysDiff(i.dueDate, TODAY_REFERENCE_DATE);
+      const days = getDaysDiff(i.dueDate);
       return days > 3;
     });
     report += `We have **${later.length} additional invoice(s)** due later in the month. These are fully on track, totaling **$${later.reduce((sum, i) => sum + i.amount, 0).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}**. No immediate action is needed on these.\n\n`;

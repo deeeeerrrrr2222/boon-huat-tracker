@@ -95,8 +95,13 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
     }
   };
 
+  const todayIso = new Date().toISOString().split('T')[0];
+  const defaultDueObj = new Date();
+  defaultDueObj.setDate(defaultDueObj.getDate() + 30);
+  const defaultDueIso = defaultDueObj.toISOString().split('T')[0];
+
   const parseDate = (val: string): string => {
-    return formatToIsoDate(val) || '2026-08-03';
+    return formatToIsoDate(val) || todayIso;
   };
 
   const parsePastedRows = (): { invoices: Invoice[]; warnings: string[] } => {
@@ -155,8 +160,8 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
           const rawAmount = (block['total amount'] || block['amount'] || block['invoice amount'] || block['amt'] || '0').replace(/[\$,\s]/g, '');
           const amount = parseFloat(rawAmount) || 0;
 
-          const invoiceDate = formatToIsoDate(rawInvDate) || '2026-08-03';
-          const dueDate = formatToIsoDate(rawDueDate) || '2026-09-02';
+          const invoiceDate = formatToIsoDate(rawInvDate) || todayIso;
+          const dueDate = formatToIsoDate(rawDueDate) || defaultDueIso;
 
           if (existingIds.has(rawId) || batchIds.has(rawId)) {
             warnings.push(`Record ${idx + 1}: Invoice ID "${rawId}" is a duplicate and will be imported with suffix -DUP.`);
@@ -264,8 +269,8 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
       const poReference = mapping.colPoReference !== -1 ? (cells[mapping.colPoReference] || '').trim() : '';
 
       const amount = parseFloat(rawAmount) || 0;
-      const invoiceDate = formatToIsoDate(rawInvDate) || '2026-08-03';
-      const dueDate = formatToIsoDate(rawDueDate) || '2026-09-02';
+      const invoiceDate = formatToIsoDate(rawInvDate) || todayIso;
+      const dueDate = formatToIsoDate(rawDueDate) || defaultDueIso;
 
       if (existingIds.has(invoiceId) || batchIds.has(invoiceId)) {
         warnings.push(`Row ${idx + 1}: Invoice ID "${invoiceId}" is a duplicate and will be imported with suffix -DUP.`);

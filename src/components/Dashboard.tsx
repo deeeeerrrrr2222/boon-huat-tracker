@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, Calendar, Clock, CheckCircle2, TrendingUp, ShieldAlert } from 'lucide-react';
 import { Invoice, RiskAnalysis } from '../types';
-import { analyzeInvoiceRisk, TODAY_REFERENCE_DATE } from '../utils/risk';
+import { analyzeInvoiceRisk } from '../utils/risk';
 
 interface DashboardProps {
   invoices: Invoice[];
@@ -36,7 +36,7 @@ export default function Dashboard({ invoices, groups, onGroupClick, activeGroup 
 
   const flaggedInvoicesCount = invoices.filter((inv) => {
     if (inv.paymentStatus === 'Paid') return false;
-    return analyzeInvoiceRisk(inv, invoices, TODAY_REFERENCE_DATE).isFlagged;
+    return analyzeInvoiceRisk(inv, invoices, new Date()).isFlagged;
   }).length;
 
   const formatCurrency = (value: number) => {

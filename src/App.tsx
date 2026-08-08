@@ -135,7 +135,7 @@ export default function App() {
   const runAutoReminders = async (invoiceList: Invoice[], sheetId: string, token: string) => {
     setIsProcessingReminders(true);
     try {
-      const result = await processAutomatedReminders(invoiceList, sheetId, token, TODAY_REFERENCE_DATE);
+      const result = await processAutomatedReminders(invoiceList, sheetId, token, new Date());
       if (result.sentLogs.length > 0) {
         setAutoReminderNotice(
           `Dispatched ${result.sentLogs.length} automated payment reminder email(s) to Madam Lim (dxcx86905@gmail.com) & logged to Google Sheet.`
@@ -366,7 +366,7 @@ export default function App() {
   };
 
   // Process and partition invoices by due date range
-  const groups = groupAndSortInvoices(invoices, TODAY_REFERENCE_DATE);
+  const groups = groupAndSortInvoices(invoices, new Date());
 
   // Filter invoices for display based on activeGroup card select
   const getDisplayInvoices = () => {
@@ -511,7 +511,7 @@ export default function App() {
               <div className="flex items-center space-x-2">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Reference Date:</span>
                 <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/60">
-                  2026-08-03 (SME AP Mode)
+                  {new Date().toISOString().split('T')[0]} (Live System Date)
                 </span>
               </div>
               

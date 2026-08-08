@@ -15,10 +15,15 @@ export default function AddInvoiceModal({
   isSaving,
   existingInvoices
 }: AddInvoiceModalProps) {
+  const todayIso = new Date().toISOString().split('T')[0];
+  const defaultDueObj = new Date();
+  defaultDueObj.setDate(defaultDueObj.getDate() + 30);
+  const defaultDueIso = defaultDueObj.toISOString().split('T')[0];
+
   const [invoiceId, setInvoiceId] = useState('');
   const [supplierName, setSupplierName] = useState('');
-  const [invoiceDate, setInvoiceDate] = useState('2026-08-03');
-  const [dueDate, setDueDate] = useState('2026-09-02');
+  const [invoiceDate, setInvoiceDate] = useState(todayIso);
+  const [dueDate, setDueDate] = useState(defaultDueIso);
   const [paymentTerms, setPaymentTerms] = useState('Net 30');
   const [poReference, setPoReference] = useState('');
   const [amount, setAmount] = useState('');

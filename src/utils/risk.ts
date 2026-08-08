@@ -1,6 +1,6 @@
 import { Invoice, RiskAnalysis } from '../types';
 
-export const TODAY_REFERENCE_DATE = new Date('2026-08-08');
+export const TODAY_REFERENCE_DATE = new Date();
 
 /**
  * Safely parses any date string, Date object, or Excel serial number into a valid Date object.
