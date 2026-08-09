@@ -36,6 +36,14 @@ export function getInvoiceReminderStatus(
     };
   }
 
+  if (invoice.paymentStatus === 'On Hold') {
+    return {
+      text: 'On Hold (Reminders Paused)',
+      milestonesSent: [],
+      isOverdue: false
+    };
+  }
+
   // Rule 4: If overdue (due date has passed), show it as overdue separately from reminder milestones
   if (daysToDue < 0) {
     const absDays = Math.abs(daysToDue);
@@ -180,8 +188,8 @@ export async function processAutomatedReminders(
       milestones.forEach((m) => sentMilestoneKeys.add(`${normId}_${m}`));
     });
 
-    // 3. Process unpaid / open invoices
-    const unpaid = invoices.filter((i) => i.paymentStatus !== 'Paid' && i.paymentStatus !== 'Approved');
+    // 3. Process unpaid / open invoices (skip Paid, Approved, and On Hold)
+    const unpaid = invoices.filter((i) => i.paymentStatus !== 'Paid' && i.paymentStatus !== 'Approved' && i.paymentStatus !== 'On Hold');
 
     for (const invoice of unpaid) {
       const invIdUpper = invoice.invoiceId.trim().toUpperCase();

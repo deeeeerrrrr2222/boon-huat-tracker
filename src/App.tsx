@@ -219,9 +219,13 @@ export default function App() {
   };
 
   /**
-   * Marks an invoice status and syncs back to sheets (Hold or Approve)
+   * Marks an invoice status and syncs back to sheets (Hold, Approve/Paid, Unpaid)
    */
-  const handleUpdateStatus = async (invoiceId: string, newStatus: 'Approved' | 'On Hold', notes: string) => {
+  const handleUpdateStatus = async (
+    invoiceId: string, 
+    newStatus: 'Paid' | 'Approved' | 'On Hold' | 'Unpaid', 
+    notes: string
+  ) => {
     if (!spreadsheetId || !accessToken) return;
     setIsUpdatingInvoice(true);
     try {
@@ -229,9 +233,12 @@ export default function App() {
       const original = invoices.find((inv) => inv.invoiceId === invoiceId);
       if (!original) throw new Error('Invoice not found in local memory.');
 
+      const isApprovedOrPaid = newStatus === 'Paid' || newStatus === 'Approved';
+
       const updated: Invoice = {
         ...original,
         paymentStatus: newStatus,
+        paymentApproved: isApprovedOrPaid ? 'Yes' : 'No',
         notes
       };
 
@@ -272,22 +279,17 @@ export default function App() {
    * Deletes a single invoice permanently from Google Sheets and local state, along with its reminder logs
    */
   const handleDeleteInvoice = async (invoiceId: string) => {
-    if (spreadsheetId && accessToken) {
-      setIsUpdatingInvoice(true);
-      try {
-        await deleteInvoiceFromSheet(spreadsheetId, invoiceId, accessToken);
-        await deleteReminderLogsForInvoiceFromSheet(spreadsheetId, invoiceId, accessToken);
-      } catch (err: any) {
-        console.error('Failed to delete invoice/reminder logs from sheet:', err);
-      } finally {
-        setIsUpdatingInvoice(false);
-      }
+    const normId = invoiceId.trim().toUpperCase();
+    console.log('[handleDeleteInvoice] Initiated for invoiceId:', invoiceId, '(normId:', normId, ')');
+
+    // Remove from local state immediately for instant feedback
+    setInvoices((prev) => prev.filter((i) => i.invoiceId.trim().toUpperCase() !== normId));
+    setReminderLogs((prev) => prev.filter((l) => l.invoiceNumber.trim().toUpperCase() !== normId));
+    if (selectedInvoice && selectedInvoice.invoiceId.trim().toUpperCase() === normId) {
+      setSelectedInvoice(null);
     }
 
-    // Clean up local reminder logs & persistent localStorage map for this invoice
-    const normId = invoiceId.trim().toUpperCase();
-    setReminderLogs((prev) => prev.filter((l) => l.invoiceNumber.trim().toUpperCase() !== normId));
-
+    // Clean up persistent localStorage map for this invoice
     try {
       const localMap: Record<string, string[]> = JSON.parse(
         localStorage.getItem('sent_milestones_map') || '{}'
@@ -300,10 +302,21 @@ export default function App() {
       console.error('Error updating localStorage on delete:', e);
     }
 
-    setInvoices((prev) => prev.filter((i) => i.invoiceId !== invoiceId));
-    if (selectedInvoice?.invoiceId === invoiceId) {
-      setSelectedInvoice(null);
+    if (spreadsheetId && accessToken) {
+      setIsUpdatingInvoice(true);
+      try {
+        console.log('[handleDeleteInvoice] Deleting invoice and reminder logs from Google Sheet...');
+        await deleteInvoiceFromSheet(spreadsheetId, invoiceId, accessToken);
+        await deleteReminderLogsForInvoiceFromSheet(spreadsheetId, invoiceId, accessToken);
+        console.log('[handleDeleteInvoice] Sheet deletion complete.');
+      } catch (err: any) {
+        console.error('[handleDeleteInvoice] Failed to delete invoice/reminder logs from sheet:', err);
+      } finally {
+        setIsUpdatingInvoice(false);
+      }
     }
+
+    console.log('[handleDeleteInvoice] Local state updated, invoice removed.');
   };
 
   /**

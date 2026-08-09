@@ -65,12 +65,6 @@ export default function AddInvoiceModal({
       pastIssues: pastIssues.trim() || 'None'
     };
 
-    // Confirm addition
-    const confirmed = window.confirm(
-      `Register New Invoice:\n\nAre you sure you want to add Invoice #${newInvoice.invoiceId} for ${newInvoice.supplierName}?\n\nThis will append a row to your "Invoice Tracker" Google Sheet.`
-    );
-    if (!confirmed) return;
-
     try {
       await onSave(newInvoice);
       onClose();

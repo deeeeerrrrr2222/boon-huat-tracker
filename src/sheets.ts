@@ -461,7 +461,16 @@ export async function readInvoicesFromSheet(spreadsheetId: string, accessToken: 
       const amountStr = mapping.colAmount !== -1 ? (row[mapping.colAmount] || '0').toString().trim() : '0';
       const matchStatusStr = mapping.colMatchStatus !== -1 ? (row[mapping.colMatchStatus] || 'Pending').toString().trim() : 'Pending';
       const paymentStatusStr = mapping.colPaymentStatus !== -1 ? (row[mapping.colPaymentStatus] || 'Unpaid').toString().trim() : 'Unpaid';
-      const notes = mapping.colNotes !== -1 ? (row[mapping.colNotes] || '').toString().trim() : '';
+      let rawNotes = mapping.colNotes !== -1 ? (row[mapping.colNotes] || '').toString().trim() : '';
+      if (
+        /\[.*by Madam Lim\]/i.test(rawNotes) ||
+        /imported|ledger|excel|system|auto/i.test(rawNotes) ||
+        rawNotes.toLowerCase() === 'in review' ||
+        rawNotes.toLowerCase() === 'none'
+      ) {
+        rawNotes = '';
+      }
+      const notes = rawNotes;
       const pastIssues = mapping.colPastIssues !== -1 ? (row[mapping.colPastIssues] || '').toString().trim() : '';
       const poReference = mapping.colPoReference !== -1 ? (row[mapping.colPoReference] || '').toString().trim() : '';
       const paymentApproved = mapping.colPaymentApproved !== -1 ? (row[mapping.colPaymentApproved] || 'No').toString().trim() : 'No';
@@ -523,19 +532,55 @@ export async function deleteInvoiceFromSheet(
     const sheetObj = meta.sheets?.find((s: any) => s.properties?.title === sheetName);
     const numericSheetId = sheetObj?.properties?.sheetId ?? 0;
 
-    // Fetch column A to find row index
-    const readUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(sheetName)}!A1:A500`;
+    // Fetch rows (A1:Z500) to find row index across all columns
+    const readUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(sheetName)}!A1:Z500`;
     const data = await apiCall(readUrl, accessToken, { method: 'GET' });
     
     if (!data.values || data.values.length === 0) return;
 
-    const idColumn = data.values.map((row: any) => (row[0] || '').toString().trim().toLowerCase());
-    const targetId = invoiceId.trim().toLowerCase();
-    
-    // Find all row indices (0-based) matching the target invoice ID, skipping header (index 0)
+    const rows = data.values;
+    const targetId = invoiceId.trim().toUpperCase();
+
+    // Detect header index
+    let headerIndex = -1;
+    for (let r = 0; r < Math.min(rows.length, 10); r++) {
+      const row = rows[r];
+      if (!row || row.length === 0) continue;
+      if (row.filter((cell) => isHeaderCellName(cell)).length >= 1) {
+        headerIndex = r;
+        break;
+      }
+    }
+
+    const mapping = headerIndex !== -1 ? detectColumnMapping(rows[headerIndex]) : {
+      colInvoiceId: 0,
+      colInvoiceNumber: -1,
+      colSupplierName: 1,
+      colInvoiceDate: 2,
+      colDueDate: 3,
+      colPaymentTerms: 4,
+      colAmount: 5,
+      colMatchStatus: 6,
+      colPaymentStatus: 7,
+      colNotes: 8,
+      colPastIssues: 9,
+      colPoReference: 10,
+      colPaymentApproved: 11,
+      colCurrency: -1
+    };
+
     const matchingIndices: number[] = [];
-    idColumn.forEach((id: string, idx: number) => {
-      if (idx > 0 && id === targetId) {
+    rows.forEach((row: any[], idx: number) => {
+      if (headerIndex !== -1 && idx <= headerIndex) return;
+      if (headerIndex === -1 && idx === 0) return; // skip row 0 if header not recognized explicitly
+
+      const id1 = mapping.colInvoiceId !== -1 && row[mapping.colInvoiceId] ? row[mapping.colInvoiceId].toString().trim().toUpperCase() : '';
+      const id2 = mapping.colInvoiceNumber !== -1 && row[mapping.colInvoiceNumber] ? row[mapping.colInvoiceNumber].toString().trim().toUpperCase() : '';
+      const colA = row[0] ? row[0].toString().trim().toUpperCase() : '';
+
+      const anyCellMatch = row.some((cell: any) => cell && cell.toString().trim().toUpperCase() === targetId);
+
+      if (id1 === targetId || id2 === targetId || colA === targetId || anyCellMatch) {
         matchingIndices.push(idx);
       }
     });

@@ -185,6 +185,11 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
             (i) => i.supplierName.trim().toLowerCase() === supplierName.toLowerCase() && i.pastIssues && i.pastIssues !== 'None'
           );
 
+          let rawImportNotes = (block['notes'] || block['remarks'] || '').trim();
+          if (/imported|ledger|excel|system|auto/i.test(rawImportNotes) || rawImportNotes.toLowerCase() === 'in review' || rawImportNotes.toLowerCase() === 'none') {
+            rawImportNotes = '';
+          }
+
           invoices.push({
             invoiceId: existingIds.has(rawId) ? `${rawId}-DUP` : rawId,
             supplierName,
@@ -194,7 +199,7 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
             amount,
             matchStatus: 'Matched',
             paymentStatus: 'Unpaid',
-            notes: block['notes'] || block['remarks'] || 'Imported from ledger paste.',
+            notes: '',
             pastIssues: block['past issues'] || knownSupplier?.pastIssues || 'None',
             paymentApproved: 'No',
             poReference: po || ''
@@ -299,6 +304,11 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
 
       const finalPoRef = poReference || (rawNum && rawNum !== invoiceId ? rawNum : '');
 
+      let notesStr = mapping.colNotes !== -1 ? (cells[mapping.colNotes] || '').trim() : '';
+      if (/imported|ledger|excel|system|auto/i.test(notesStr) || notesStr.toLowerCase() === 'in review' || notesStr.toLowerCase() === 'none') {
+        notesStr = '';
+      }
+
       invoices.push({
         invoiceId: existingIds.has(invoiceId) ? `${invoiceId}-DUP` : invoiceId,
         supplierName,
@@ -308,7 +318,7 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
         amount,
         matchStatus: 'Matched',
         paymentStatus: 'Unpaid',
-        notes: 'Imported from Excel ledger.',
+        notes: '',
         pastIssues: knownSupplier?.pastIssues || 'None',
         paymentApproved: 'No',
         poReference: finalPoRef

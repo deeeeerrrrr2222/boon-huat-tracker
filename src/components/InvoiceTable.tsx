@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Filter, AlertTriangle, Check, CheckCircle, HelpCircle, XCircle, ChevronRight, Eye, Trash2, Mail } from 'lucide-react';
+import { Search, Filter, AlertTriangle, Check, CheckCircle, PauseCircle, HelpCircle, XCircle, ChevronRight, Eye, Trash2, Mail } from 'lucide-react';
 import { Invoice, ReminderLog, RiskAnalysis } from '../types';
 import { analyzeInvoiceRisk } from '../utils/risk';
 import { getInvoiceReminderStatus } from '../utils/reminders';
@@ -24,6 +24,7 @@ export default function InvoiceTable({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Unpaid' | 'Approved' | 'On Hold' | 'Paid' | 'Scheduled'>('ALL');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD' }).format(value);
@@ -132,11 +133,20 @@ export default function InvoiceTable({
                 const reminderStatus = getInvoiceReminderStatus(inv, reminderLogs);
                 const isSelected = selectedInvoice?.invoiceId === inv.invoiceId;
                 
+                let rowStyle = "hover:bg-slate-50/80 transition-colors cursor-pointer relative";
+                if (isSelected) {
+                  rowStyle = "bg-blue-50/40 font-medium hover:bg-blue-50/60 transition-colors cursor-pointer relative";
+                } else if (inv.paymentStatus === 'Paid') {
+                  rowStyle = "bg-emerald-50/25 hover:bg-emerald-50/45 transition-colors cursor-pointer relative opacity-90";
+                } else if (inv.paymentStatus === 'On Hold') {
+                  rowStyle = "bg-amber-50/40 hover:bg-amber-50/60 transition-colors cursor-pointer relative";
+                }
+
                 return (
                   <tr
                     id={`invoice-row-${inv.invoiceId}-${idx}`}
                     key={`${inv.invoiceId}-${idx}`}
-                    className={`hover:bg-slate-50/80 transition-colors cursor-pointer relative ${isSelected ? 'bg-blue-50/30 font-medium' : ''}`}
+                    className={rowStyle}
                     onClick={() => onSelectInvoice(inv)}
                   >
                     {/* ID */}
@@ -171,7 +181,8 @@ export default function InvoiceTable({
                     {/* Payment Status */}
                     <td className="px-6 py-4 text-center">
                       {inv.paymentStatus === 'Paid' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 uppercase tracking-wider">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 uppercase tracking-wider">
+                          <CheckCircle className="h-2.5 w-2.5 mr-1 text-emerald-700" />
                           Paid
                         </span>
                       )}
@@ -181,7 +192,8 @@ export default function InvoiceTable({
                         </span>
                       )}
                       {inv.paymentStatus === 'On Hold' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-950 border border-rose-200 uppercase tracking-wider">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300 uppercase tracking-wider">
+                          <PauseCircle className="h-2.5 w-2.5 mr-1 text-amber-800" />
                           On Hold
                         </span>
                       )}
@@ -249,21 +261,53 @@ export default function InvoiceTable({
                           <span className="text-[10px] font-semibold">Audit</span>
                         </button>
                         {onDeleteInvoice && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const confirmed = window.confirm(
-                                `Are you sure you want to delete Invoice #${inv.invoiceId} (${inv.supplierName})?\n\nThis will permanently remove it from storage.`
-                              );
-                              if (confirmed) {
-                                onDeleteInvoice(inv.invoiceId);
-                              }
-                            }}
-                            className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 transition-colors inline-flex items-center space-x-1 cursor-pointer"
-                            title="Delete Invoice"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          confirmingDeleteId === inv.invoiceId ? (
+                            <div className="flex items-center space-x-1 bg-rose-50 px-2 py-1 rounded-lg border border-rose-200" onClick={(e) => e.stopPropagation()}>
+                              <span className="text-[10px] font-bold text-rose-700">Delete?</span>
+                              <button
+                                type="button"
+                                id={`confirm-delete-${inv.invoiceId}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  console.log(`Delete clicked for invoice ${inv.invoiceId}`);
+                                  console.log('[InvoiceTable] User confirmed deletion of:', inv.invoiceId);
+                                  setConfirmingDeleteId(null);
+                                  onDeleteInvoice(inv.invoiceId);
+                                }}
+                                className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded cursor-pointer shadow-sm transition-colors"
+                              >
+                                Yes
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  console.log('[InvoiceTable] User cancelled deletion of:', inv.invoiceId);
+                                  setConfirmingDeleteId(null);
+                                }}
+                                className="px-1.5 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold rounded cursor-pointer transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              id={`delete-invoice-${inv.invoiceId}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                console.log(`Delete clicked for invoice ${inv.invoiceId}`);
+                                setConfirmingDeleteId(inv.invoiceId);
+                              }}
+                              className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 transition-colors inline-flex items-center space-x-1 cursor-pointer"
+                              title="Delete Invoice"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )
                         )}
                       </div>
                     </td>
