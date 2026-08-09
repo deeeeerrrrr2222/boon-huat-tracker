@@ -317,16 +317,6 @@ export default function InvoiceDetailView({
             <div className="text-xs font-semibold text-slate-800 mt-1 font-mono">{invoice.poReference || 'N/A'}</div>
           </div>
           <div>
-            <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Payment Terms</div>
-            <div className="text-xs font-semibold text-slate-800 mt-1">{invoice.paymentTerms}</div>
-          </div>
-          <div>
-            <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">3-Way Match Status</div>
-            <div className={`text-xs font-bold mt-1 uppercase ${invoice.matchStatus === 'Discrepancy' ? 'text-orange-600' : invoice.matchStatus === 'Matched' ? 'text-blue-600' : 'text-slate-500'}`}>
-              {invoice.matchStatus}
-            </div>
-          </div>
-          <div>
             <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Payment Approved</div>
             <div className={`text-xs font-bold mt-1 uppercase ${invoice.paymentApproved === 'Yes' ? 'text-emerald-600' : 'text-amber-600'}`}>
               {invoice.paymentApproved || 'No'}

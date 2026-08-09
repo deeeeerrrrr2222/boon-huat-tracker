@@ -23,7 +23,6 @@ export default function InvoiceTable({
 }: InvoiceTableProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Unpaid' | 'Approved' | 'On Hold' | 'Paid' | 'Scheduled'>('ALL');
-  const [matchFilter, setMatchFilter] = useState<'ALL' | 'Matched' | 'Discrepancy' | 'Pending'>('ALL');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
 
   const formatCurrency = (value: number) => {
@@ -41,14 +40,11 @@ export default function InvoiceTable({
     // 2. Status filter
     const statusMatch = statusFilter === 'ALL' || inv.paymentStatus === statusFilter;
 
-    // 3. Match filter
-    const matchMatch = matchFilter === 'ALL' || inv.matchStatus === matchFilter;
-
-    // 4. Flagged only filter
+    // 3. Flagged only filter
     const risk = analyzeInvoiceRisk(inv, allInvoices);
     const flagMatch = !flaggedOnly || risk.isFlagged;
 
-    return searchMatch && statusMatch && matchMatch && flagMatch;
+    return searchMatch && statusMatch && flagMatch;
   });
 
   return (
@@ -74,7 +70,7 @@ export default function InvoiceTable({
         </div>
 
         {/* Filter Inputs Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Search bar */}
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -104,21 +100,6 @@ export default function InvoiceTable({
               <option value="Paid">Paid</option>
             </select>
           </div>
-
-          {/* 3-Way Match Status Dropdown */}
-          <div className="relative">
-            <select
-              id="match-status-filter"
-              value={matchFilter}
-              onChange={(e) => setMatchFilter(e.target.value as any)}
-              className="px-3 py-2 w-full bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow appearance-none cursor-pointer"
-            >
-              <option value="ALL">All 3-Way Match Statuses</option>
-              <option value="Matched">Matched (Correct)</option>
-              <option value="Discrepancy">Discrepancy (Flagged)</option>
-              <option value="Pending">Pending Audit</option>
-            </select>
-          </div>
         </div>
       </div>
 
@@ -131,7 +112,6 @@ export default function InvoiceTable({
               <th scope="col" className="px-6 py-3.5 text-left">Supplier</th>
               <th scope="col" className="px-6 py-3.5 text-left">Invoice/Due Dates</th>
               <th scope="col" className="px-6 py-3.5 text-right">Amount</th>
-              <th scope="col" className="px-6 py-3.5 text-center">3-Way Match</th>
               <th scope="col" className="px-6 py-3.5 text-center">AP Status</th>
               <th scope="col" className="px-6 py-3.5 text-center">Reminder Status</th>
               <th scope="col" className="px-6 py-3.5 text-left">System Audit Flags</th>
@@ -142,7 +122,7 @@ export default function InvoiceTable({
           <tbody className="divide-y divide-slate-50 text-xs">
             {filteredInvoices.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-6 py-12 text-center text-slate-400 text-xs italic">
+                <td colSpan={8} className="px-6 py-12 text-center text-slate-400 text-xs italic">
                   No invoices match your selected search filters. Try clearing filters to view all entries.
                 </td>
               </tr>
@@ -172,7 +152,6 @@ export default function InvoiceTable({
                     <td className="px-6 py-4 text-slate-800">
                       <div>
                         <div className="font-semibold text-slate-900">{inv.supplierName}</div>
-                        <div className="text-[10px] text-slate-400 font-medium tracking-wide">{inv.paymentTerms}</div>
                       </div>
                     </td>
                     
@@ -187,25 +166,6 @@ export default function InvoiceTable({
                     {/* Amount */}
                     <td className="px-6 py-4 text-right font-mono font-bold text-slate-900">
                       {formatCurrency(inv.amount)}
-                    </td>
-                    
-                    {/* 3-Way Match */}
-                    <td className="px-6 py-4 text-center">
-                      {inv.matchStatus === 'Matched' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-100">
-                          Matched
-                        </span>
-                      )}
-                      {inv.matchStatus === 'Discrepancy' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-50 text-orange-800 border border-orange-100">
-                          Discrepancy
-                        </span>
-                      )}
-                      {inv.matchStatus === 'Pending' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-50 text-slate-600 border border-slate-200">
-                          Pending
-                        </span>
-                      )}
                     </td>
                     
                     {/* Payment Status */}

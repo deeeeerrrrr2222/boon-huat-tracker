@@ -203,13 +203,19 @@ export function analyzeInvoiceRisk(
     details.push('invoice is still pending a 3-way match verification');
   }
 
-  // 3. Duplicate Detection (within 14 days)
+  // 3. Duplicate Detection
   const invoiceDateObj = parseInvoiceDate(invoice.invoiceDate);
   const possibleDuplicates = allInvoices.filter((other) => {
-    if (other.invoiceId === invoice.invoiceId) return false;
+    if (other.invoiceId.trim().toUpperCase() === invoice.invoiceId.trim().toUpperCase()) return false;
     
+    const cleanOtherNum = (other.invoiceId || '').trim().toLowerCase();
+    const cleanCurrNum = (invoice.invoiceId || '').trim().toLowerCase();
+    const sameInvoiceNumber = cleanOtherNum !== '' && cleanOtherNum === cleanCurrNum;
+
+    if (sameInvoiceNumber) return true;
+
     const sameSupplier = other.supplierName.trim().toLowerCase() === invoice.supplierName.trim().toLowerCase();
-    const sameAmount = Math.abs(other.amount - invoice.amount) < 0.01;
+    const sameAmount = Math.abs(other.amount - invoice.amount) < 0.01 && invoice.amount > 0;
     
     if (sameSupplier && sameAmount && invoiceDateObj) {
       const otherDateObj = parseInvoiceDate(other.invoiceDate);

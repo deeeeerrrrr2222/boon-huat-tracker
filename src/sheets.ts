@@ -115,12 +115,18 @@ export async function createAndSeedSheet(accessToken: string): Promise<string> {
  */
 function isHeaderCellName(cellVal: any): boolean {
   if (!cellVal) return false;
-  const norm = cellVal.toString().trim().toLowerCase().replace(/_/g, ' ').replace(/[#:]/g, '');
+  const norm = cellVal.toString().trim().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!norm) return false;
   const keywords = [
-    'invoice id', 'invoice_id', 'invoice #', 'invoice no', 'invoice number', 'invoiceid', 'inv id', 'invoice',
-    'supplier name', 'supplier_name', 'supplier', 'vendor name', 'vendor_name', 'vendor',
-    'invoice date', 'invoice_date', 'due date', 'due_date', 'payment terms', 'payment_terms',
-    'amount', 'total amount', '3-way match status', 'payment status', 'po reference', 'po_number', 'po number'
+    'invoice id', 'invoice number', 'invoice no', 'invoice', 'id', 'inv id', 'inv no',
+    'supplier name', 'supplier', 'vendor name', 'vendor', 'company',
+    'invoice date', 'inv date', 'bill date', 'date',
+    'due date', 'payment due date', 'payment due', 'due',
+    'payment terms', 'terms', 'net terms',
+    'amount', 'total amount', 'total billed', 'total', 'billed', 'amt', 'value',
+    '3 way match', 'match status', 'match',
+    'payment status', 'status',
+    'po reference', 'po number', 'po ref', 'po no', 'po'
   ];
   return keywords.some((k) => norm === k || norm.includes(k));
 }
@@ -208,36 +214,112 @@ export function detectColumnMapping(headerRow: any[]): HeaderColumnMapping {
   let colCurrency = -1;
 
   headerRow.forEach((cell: any, idx: number) => {
-    const norm = (cell || '').toString().trim().toLowerCase().replace(/_/g, ' ').replace(/[#:]/g, '');
+    let norm = (cell || '').toString().trim().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!norm) return;
+    norm = norm.replace(/\bp\s+o\b/g, 'po');
 
-    if (['invoice id', 'invoiceid', 'inv id', 'id'].includes(norm)) {
-      colInvoiceId = idx;
-    } else if (['invoice number', 'invoice no', 'inv no', 'inv #', 'invoice num'].includes(norm)) {
-      colInvoiceNumber = idx;
-    } else if (['supplier name', 'supplier', 'vendor name', 'vendor', 'company name', 'company'].includes(norm)) {
-      colSupplierName = idx;
-    } else if (['po number', 'po ref', 'po reference', 'po no', 'po #', 'po', 'purchase order'].includes(norm)) {
-      colPoReference = idx;
-    } else if (['invoice date', 'inv date', 'bill date', 'date'].includes(norm)) {
-      colInvoiceDate = idx;
-    } else if (['due date', 'payment due', 'due'].includes(norm)) {
-      colDueDate = idx;
-    } else if (['payment terms', 'terms', 'net terms'].includes(norm)) {
-      colPaymentTerms = idx;
-    } else if (['total amount', 'amount', 'invoice amount', 'amt', 'value', 'total'].includes(norm)) {
-      colAmount = idx;
-    } else if (['3 way match status', 'match status', 'match'].includes(norm)) {
-      colMatchStatus = idx;
-    } else if (['payment status', 'status'].includes(norm)) {
-      colPaymentStatus = idx;
-    } else if (['notes', 'remarks', 'description', 'comments'].includes(norm)) {
-      colNotes = idx;
-    } else if (['past issues', 'issues'].includes(norm)) {
-      colPastIssues = idx;
-    } else if (['payment approved', 'approved'].includes(norm)) {
-      colPaymentApproved = idx;
-    } else if (['currency', 'curr'].includes(norm)) {
-      colCurrency = idx;
+    if (
+      norm.includes('invoice id') ||
+      norm.includes('invoiceid') ||
+      norm.includes('inv id') ||
+      norm === 'id' ||
+      norm === 'invoice'
+    ) {
+      if (colInvoiceId === -1) colInvoiceId = idx;
+    } else if (
+      norm.includes('invoice number') ||
+      norm.includes('invoice no') ||
+      norm.includes('inv no') ||
+      norm.includes('invoice num')
+    ) {
+      if (colInvoiceNumber === -1) colInvoiceNumber = idx;
+    } else if (
+      norm.includes('supplier') ||
+      norm.includes('vendor') ||
+      norm.includes('company')
+    ) {
+      if (colSupplierName === -1) colSupplierName = idx;
+    } else if (
+      norm.includes('po ref') ||
+      norm.includes('po number') ||
+      norm.includes('po no') ||
+      norm.includes('po reference') ||
+      norm.includes('purchase order') ||
+      norm === 'po' ||
+      norm.includes('po')
+    ) {
+      if (colPoReference === -1) colPoReference = idx;
+    } else if (
+      norm.includes('invoice date') ||
+      norm.includes('inv date') ||
+      norm.includes('bill date') ||
+      (norm.includes('date') && !norm.includes('due'))
+    ) {
+      if (colInvoiceDate === -1) colInvoiceDate = idx;
+    } else if (
+      norm.includes('due date') ||
+      norm.includes('payment due') ||
+      norm.includes('due')
+    ) {
+      if (colDueDate === -1) colDueDate = idx;
+    } else if (
+      norm.includes('payment term') ||
+      norm.includes('payment terms') ||
+      norm.includes('terms') ||
+      norm.includes('net term') ||
+      norm.includes('credit term')
+    ) {
+      if (colPaymentTerms === -1) colPaymentTerms = idx;
+    } else if (
+      !norm.includes('qty') &&
+      !norm.includes('quantity') &&
+      !norm.includes('unit') &&
+      (
+        norm.includes('total billed') ||
+        norm.includes('total amount') ||
+        norm.includes('invoice amount') ||
+        norm.includes('billed amount') ||
+        norm.includes('amount') ||
+        norm.includes('total') ||
+        norm.includes('billed') ||
+        norm === 'amt' ||
+        norm === 'value'
+      )
+    ) {
+      if (colAmount === -1) colAmount = idx;
+    } else if (
+      norm.includes('3 way match') ||
+      norm.includes('match status') ||
+      norm === 'match'
+    ) {
+      if (colMatchStatus === -1) colMatchStatus = idx;
+    } else if (
+      norm.includes('payment status') ||
+      norm === 'status'
+    ) {
+      if (colPaymentStatus === -1) colPaymentStatus = idx;
+    } else if (
+      norm.includes('note') ||
+      norm.includes('remark') ||
+      norm.includes('description') ||
+      norm.includes('comment')
+    ) {
+      if (colNotes === -1) colNotes = idx;
+    } else if (
+      norm.includes('past issue') ||
+      norm.includes('issue')
+    ) {
+      if (colPastIssues === -1) colPastIssues = idx;
+    } else if (
+      norm.includes('payment approved') ||
+      norm.includes('approved')
+    ) {
+      if (colPaymentApproved === -1) colPaymentApproved = idx;
+    } else if (
+      norm.includes('currency') ||
+      norm.includes('curr')
+    ) {
+      if (colCurrency === -1) colCurrency = idx;
     }
   });
 
@@ -247,9 +329,9 @@ export function detectColumnMapping(headerRow: any[]): HeaderColumnMapping {
       colInvoiceId = colInvoiceNumber;
     } else {
       headerRow.forEach((cell: any, idx: number) => {
-        const norm = (cell || '').toString().trim().toLowerCase().replace(/_/g, ' ').replace(/[#:]/g, '');
-        if (norm === 'invoice' || norm === 'invoice #') {
-          colInvoiceId = idx;
+        const norm = (cell || '').toString().trim().toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (norm === 'invoice' || norm.includes('invoice')) {
+          if (colInvoiceId === -1) colInvoiceId = idx;
         }
       });
     }
@@ -412,7 +494,7 @@ export async function readInvoicesFromSheet(spreadsheetId: string, accessToken: 
         paymentStatus,
         notes,
         pastIssues: pastIssues || 'None',
-        poReference: poReference || (rawNum && rawNum !== invoiceId ? rawNum : `PO-${(invoiceDate || '2026').substring(0, 4)}-101`),
+        poReference: poReference || (rawNum && rawNum !== invoiceId ? rawNum : ''),
         paymentApproved: paymentApproved || 'No'
       });
     }

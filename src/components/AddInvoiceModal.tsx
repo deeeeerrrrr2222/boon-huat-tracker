@@ -232,20 +232,6 @@ export default function AddInvoiceModal({
               </select>
             </div>
 
-            {/* 3-Way Match */}
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-wider">3-Way Match</label>
-              <select
-                value={matchStatus}
-                onChange={(e) => setMatchStatus(e.target.value as any)}
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-xl text-[11px] bg-white focus:ring-2 focus:ring-blue-600 outline-none transition-shadow cursor-pointer"
-              >
-                <option value="Matched">Matched</option>
-                <option value="Discrepancy">Discrepancy</option>
-                <option value="Pending">Pending</option>
-              </select>
-            </div>
-
             {/* Payment Status */}
             <div>
               <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1 tracking-wider">Payment Status</label>

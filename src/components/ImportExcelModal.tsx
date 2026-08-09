@@ -148,16 +148,29 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
         const batchIds = new Set<string>();
 
         blocks.forEach((block, idx) => {
-          const rawId = (block['invoice id'] || block['invoiceid'] || block['id'] || block['invoice number'] || block['invoice no'] || '').trim().toUpperCase();
-          const supplierName = (block['supplier name'] || block['supplier'] || block['vendor name'] || block['vendor'] || block['company'] || '').trim();
+          const findKey = (candidates: string[], exclude: string[] = []) => {
+            for (const cand of candidates) {
+              for (const key of Object.keys(block)) {
+                const normKey = key.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').replace(/\bp\s+o\b/g, 'po').trim();
+                if (exclude.some((ex) => normKey.includes(ex))) continue;
+                if (normKey === cand || normKey.includes(cand)) {
+                  return block[key];
+                }
+              }
+            }
+            return '';
+          };
+
+          const rawId = (findKey(['invoice id', 'invoiceid', 'inv id', 'id', 'invoice number', 'invoice no', 'invoice']) || '').trim().toUpperCase();
+          const supplierName = (findKey(['supplier name', 'supplier', 'vendor name', 'vendor', 'company']) || '').trim();
 
           if (!isValidInvoiceRecordData(rawId, supplierName)) return;
 
-          const rawInvDate = block['invoice date'] || block['inv date'] || block['date'] || '';
-          const rawDueDate = block['due date'] || block['payment due'] || block['due'] || '';
-          const po = block['po number'] || block['po ref'] || block['po reference'] || block['po no'] || block['po'] || block['purchase order'] || '';
-          const terms = block['payment terms'] || block['terms'] || 'Net 30';
-          const rawAmount = (block['total amount'] || block['amount'] || block['invoice amount'] || block['amt'] || '0').replace(/[\$,\s]/g, '');
+          const rawInvDate = findKey(['invoice date', 'inv date', 'bill date', 'date'], ['due']);
+          const rawDueDate = findKey(['due date', 'payment due date', 'payment due', 'due'], ['invoice date']);
+          const po = findKey(['po reference', 'po number', 'po ref', 'po no', 'purchase order', 'po'], ['invoice', 'supplier']);
+          const terms = findKey(['payment terms', 'terms', 'net terms']) || 'Net 30';
+          const rawAmount = (findKey(['total billed', 'total amount', 'invoice amount', 'billed amount', 'amount', 'total', 'amt'], ['qty', 'quantity', 'unit']) || '0').replace(/[\$,\s]/g, '');
           const amount = parseFloat(rawAmount) || 0;
 
           const invoiceDate = formatToIsoDate(rawInvDate) || todayIso;
@@ -184,7 +197,7 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
             notes: block['notes'] || block['remarks'] || 'Imported from ledger paste.',
             pastIssues: block['past issues'] || knownSupplier?.pastIssues || 'None',
             paymentApproved: 'No',
-            poReference: po || `PO-${invoiceDate.substring(0, 4)}-${Math.floor(100 + idx * 3)}`
+            poReference: po || ''
           });
         });
 
@@ -205,13 +218,16 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
       const row = grid[r];
       if (!row || row.length === 0) continue;
       const headerMatches = row.filter((cell) => {
-        const norm = (cell || '').toLowerCase().trim().replace(/_/g, ' ').replace(/[#:]/g, '');
+        const norm = (cell || '').toString().toLowerCase().trim().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
         return [
-          'invoice id', 'invoice_id', 'invoice #', 'invoice no', 'invoice number', 'invoiceid', 'inv id', 'invoice', 'id',
-          'supplier name', 'supplier_name', 'supplier', 'vendor name', 'vendor_name', 'vendor',
-          'po number', 'po_number', 'po ref', 'po reference', 'invoice date', 'invoice_date', 'due date', 'due_date',
-          'payment terms', 'payment_terms', 'amount', 'total amount', 'total_amount'
-        ].includes(norm);
+          'invoice id', 'invoice number', 'invoice no', 'invoice', 'id', 'inv id',
+          'supplier name', 'supplier', 'vendor name', 'vendor',
+          'po number', 'po ref', 'po reference', 'po no', 'po', 'purchase order',
+          'invoice date', 'inv date', 'date',
+          'due date', 'payment due date', 'payment due', 'due',
+          'payment terms', 'terms',
+          'amount', 'total amount', 'total billed', 'total', 'amt', 'billed'
+        ].some((k) => norm === k || norm.includes(k));
       }).length;
 
       if (headerMatches >= 1) {
@@ -281,7 +297,7 @@ AA-2026-304\tApex Abrasives Pte Ltd\t2026-07-20\t2026-08-01\tNet 10\t1250.00`;
         (i) => i.supplierName.trim().toLowerCase() === supplierName.toLowerCase() && i.pastIssues && i.pastIssues !== 'None'
       );
 
-      const finalPoRef = poReference || (rawNum && rawNum !== invoiceId ? rawNum : `PO-${invoiceDate.substring(0, 4)}-${Math.floor(100 + idx * 3)}`);
+      const finalPoRef = poReference || (rawNum && rawNum !== invoiceId ? rawNum : '');
 
       invoices.push({
         invoiceId: existingIds.has(invoiceId) ? `${invoiceId}-DUP` : invoiceId,
