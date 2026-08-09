@@ -93,9 +93,6 @@ export default function InvoiceDetailView({
   };
 
   const handleRemoveHold = async () => {
-    const confirmed = window.confirm(`Remove hold on Invoice #${invoice.invoiceId} (${invoice.supplierName}) and restore to active processing?`);
-    if (!confirmed) return;
-
     await onUpdateStatus(invoice.invoiceId, 'Unpaid', comment);
   };
 

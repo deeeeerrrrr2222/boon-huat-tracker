@@ -226,23 +226,48 @@ export default function App() {
     newStatus: 'Paid' | 'Approved' | 'On Hold' | 'Unpaid', 
     notes: string
   ) => {
+    const isApprovedOrPaid = newStatus === 'Paid' || newStatus === 'Approved';
+
+    // 1. Instantly update React state so the UI reacts immediately (removing hold, marking on hold, approving)
+    setInvoices((prev) =>
+      prev.map((inv) =>
+        inv.invoiceId === invoiceId
+          ? {
+              ...inv,
+              paymentStatus: newStatus,
+              paymentApproved: isApprovedOrPaid ? 'Yes' : 'No',
+              notes,
+            }
+          : inv
+      )
+    );
+
+    setSelectedInvoice((prev) =>
+      prev && prev.invoiceId === invoiceId
+        ? {
+            ...prev,
+            paymentStatus: newStatus,
+            paymentApproved: isApprovedOrPaid ? 'Yes' : 'No',
+            notes,
+          }
+        : prev
+    );
+
     if (!spreadsheetId || !accessToken) return;
+
     setIsUpdatingInvoice(true);
     try {
-      // Find original
       const original = invoices.find((inv) => inv.invoiceId === invoiceId);
       if (!original) throw new Error('Invoice not found in local memory.');
-
-      const isApprovedOrPaid = newStatus === 'Paid' || newStatus === 'Approved';
 
       const updated: Invoice = {
         ...original,
         paymentStatus: newStatus,
         paymentApproved: isApprovedOrPaid ? 'Yes' : 'No',
-        notes
+        notes,
       };
 
-      // Write to sheet
+      // Write to Google Sheet
       await updateInvoiceInSheet(spreadsheetId, updated, accessToken);
       
       // Refresh list
